@@ -1,0 +1,918 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbf8f4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Watchlist">
+<title>ซันนี่ & กิบกี้ Watchlist</title>
+<meta name="description" content="ลิสต์หนังและซีรีส์ที่ซันนี่กับกิบกี้อยากดู">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf8f4;
+    --card: #ffffff;
+    --ink: #2a2530;
+    --muted: #7d7584;
+    --line: #ece5de;
+    --pink: #f7c6d8;
+    --pink-soft: #fde9f0;
+    --pink-ink: #a63d68;
+    --blue: #bcdcf4;
+    --blue-soft: #e5f2fc;
+    --blue-ink: #2d6994;
+    --both: linear-gradient(90deg, var(--pink-soft), var(--blue-soft));
+    --shadow: 0 1px 2px rgba(42,37,48,.05), 0 6px 18px rgba(42,37,48,.06);
+    --shadow-lg: 0 4px 10px rgba(42,37,48,.08), 0 18px 40px rgba(42,37,48,.12);
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+  html:has(dialog[open]) { overflow: hidden; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Prompt", system-ui, -apple-system, sans-serif;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  .wrap {
+    max-width: 1180px; margin: 0 auto;
+    padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+  }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    padding: 44px 0 34px;
+    background:
+      radial-gradient(600px 300px at 8% 0%, var(--pink) 0%, transparent 70%),
+      radial-gradient(600px 320px at 95% 10%, var(--blue) 0%, transparent 70%),
+      var(--bg);
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    margin: 0 0 10px;
+    font-size: 14px; font-weight: 500;
+  }
+  .eyebrow .n-sunny { color: var(--blue-ink); }
+  .eyebrow .n-gib { color: var(--pink-ink); }
+  .eyebrow .amp { color: var(--muted); font-weight: 300; }
+  h1 {
+    margin: 0;
+    font-size: clamp(30px, 6vw, 48px);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+  }
+  .stats { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 0; }
+  .stat {
+    background: rgba(255,255,255,.75);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,.9);
+    border-radius: 14px;
+    padding: 10px 16px;
+    min-width: 112px;
+    box-shadow: var(--shadow);
+  }
+  @media (max-width: 520px) {
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat { min-width: 0; padding: 10px 12px; }
+    .stat b { font-size: 19px; }
+    .stat span { font-size: 12px; }
+  }
+  .stat b { display: block; font-size: 22px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 13px; color: var(--muted); }
+  .hero-actions { margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    border: 0; cursor: pointer;
+    border-radius: 999px;
+    padding: 10px 18px;
+    font-size: 15px; font-weight: 500;
+    text-decoration: none;
+    transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-primary { background: var(--ink); color: #fff; box-shadow: var(--shadow); }
+  .btn-primary:hover { box-shadow: var(--shadow-lg); }
+  .btn-ghost { background: rgba(255,255,255,.7); border: 1px solid var(--line); }
+  .btn-ghost:hover { background: #fff; }
+  .btn svg { width: 18px; height: 18px; }
+
+  /* ---------- Tabs & toolbar ---------- */
+  .tabs {
+    display: inline-flex; gap: 4px;
+    background: #f1ece6;
+    padding: 4px; border-radius: 999px;
+    margin: 26px 0 16px;
+  }
+  .tab {
+    border: 0; background: transparent; cursor: pointer;
+    padding: 8px 18px; border-radius: 999px;
+    font-weight: 500; color: var(--muted);
+  }
+  .tab[aria-selected="true"] { background: #fff; color: var(--ink); box-shadow: var(--shadow); }
+  .tab .count { font-weight: 400; opacity: .7; margin-left: 4px; font-variant-numeric: tabular-nums; }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 22px; }
+  .search {
+    flex: 1 1 220px; min-width: 0;
+    display: flex; align-items: center; gap: 8px;
+    background: #fff; border: 1px solid var(--line); border-radius: 999px;
+    padding: 0 14px;
+  }
+  .search svg { width: 17px; height: 17px; color: var(--muted); flex: none; }
+  /* 16px stops iPhone from zooming in when the search box is tapped */
+  .search input { border: 0; outline: 0; background: transparent; padding: 10px 0; width: 100%; font-size: 16px; }
+  .search input::-webkit-search-cancel-button { cursor: pointer; }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+  .filters .sep { display: none; }
+  .search:focus-within { border-color: #cfc5bb; box-shadow: 0 0 0 3px rgba(207,197,187,.3); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    border: 1px solid var(--line); background: #fff; cursor: pointer;
+    padding: 6px 13px; border-radius: 999px; font-size: 14px;
+    transition: background .15s ease, border-color .15s ease;
+  }
+  .chip:hover { border-color: #d8cec4; }
+  .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .chip.c-sunny[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: var(--blue-ink); }
+  .chip.c-gib[aria-pressed="true"] { background: var(--pink); border-color: var(--pink); color: var(--pink-ink); }
+  .chip.c-both[aria-pressed="true"] { background: linear-gradient(90deg, var(--pink), var(--blue)); border-color: transparent; color: var(--ink); }
+  .sort {
+    border: 1px solid var(--line); background: #fff; border-radius: 999px;
+    padding: 7px 12px; font-size: 14px; cursor: pointer;
+  }
+
+  /* ---------- Phone layout for tabs & filters ---------- */
+  @media (max-width: 640px) {
+    .hero { padding: calc(28px + env(safe-area-inset-top)) 0 26px; }
+    .tabs { display: flex; width: 100%; margin: 20px 0 12px; }
+    .tab { flex: 1; padding: 10px 0; font-size: 15px; }
+    .toolbar { display: block; margin-bottom: 18px; }
+    .search { margin-bottom: 10px; }
+    /* filters become one swipeable row */
+    .filters {
+      flex-wrap: nowrap; gap: 6px;
+      overflow-x: auto; scrollbar-width: none;
+      margin: 0 -16px; padding: 2px 16px;
+      scroll-padding: 0 16px;
+      -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 24px), transparent);
+              mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 24px), transparent);
+    }
+    .filters::-webkit-scrollbar { display: none; }
+    .filters > * { flex: none; }
+    .filters .chips { flex-wrap: nowrap; }
+    .filters .sep { display: block; flex: none; width: 1px; align-self: stretch; margin: 6px 4px; background: var(--line); }
+    .chip { flex: none; padding: 8px 14px; font-size: 14px; }
+    .sort { flex: none; padding: 8px 12px; font-size: 16px; }
+    .hero-actions .btn { padding: 12px 20px; }
+  }
+
+  /* ---------- Grid & cards ---------- */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    gap: 22px 18px;
+    padding-bottom: 40px;
+  }
+  @media (max-width: 520px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
+  }
+  .card {
+    all: unset;
+    cursor: pointer;
+    display: flex; flex-direction: column;
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    transition: transform .18s ease, box-shadow .18s ease;
+    animation: rise .35s ease both;
+  }
+  @media (hover: hover) {
+    .card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+  }
+  .card:active { transform: scale(.98); }
+  .card:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  .poster {
+    position: relative;
+    aspect-ratio: 2 / 3;
+    background: #efe9e3;
+    overflow: hidden;
+  }
+  .poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .poster .ph {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    padding: 14px; font-weight: 600; font-size: 15px; color: var(--ink);
+    background: linear-gradient(150deg, var(--pink-soft), var(--blue-soft));
+  }
+  .poster.loading::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.55) 50%, transparent 80%);
+    background-size: 200% 100%;
+    animation: shimmer 1.2s linear infinite;
+  }
+  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  .badge {
+    position: absolute; top: 8px; left: 8px;
+    background: rgba(255,255,255,.92);
+    font-size: 12px; font-weight: 500;
+    padding: 2px 9px; border-radius: 999px;
+  }
+  .tmdb-score {
+    position: absolute; top: 8px; right: 8px;
+    background: rgba(42,37,48,.78); color: #fff;
+    font-size: 12px; font-weight: 500;
+    padding: 2px 8px; border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+  }
+  .card-body { padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .card h3 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.3; }
+  .sub { font-size: 13px; color: var(--muted); }
+  .who {
+    align-self: flex-start;
+    font-size: 12px; font-weight: 500;
+    padding: 2px 10px; border-radius: 999px;
+    background: #f3eee9; color: var(--muted);
+  }
+  .who.sunny { background: var(--blue-soft); color: var(--blue-ink); }
+  .who.gib { background: var(--pink-soft); color: var(--pink-ink); }
+  .who.both { background: var(--both); color: var(--ink); }
+  .scores { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; padding-top: 4px; }
+  .score {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12.5px; font-weight: 500;
+    padding: 3px 9px; border-radius: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .score.sunny { background: var(--blue); color: var(--blue-ink); }
+  .score.gib { background: var(--pink); color: var(--pink-ink); }
+  .score svg { width: 12px; height: 12px; }
+
+  .empty { text-align: center; color: var(--muted); padding: 50px 16px 70px; }
+  .notice {
+    background: #fff4e5; border: 1px solid #f3dcb8; color: #7a5420;
+    padding: 12px 16px; border-radius: 12px; margin-bottom: 18px; font-size: 14px;
+  }
+
+  /* ---------- Modal ---------- */
+  dialog {
+    border: 0; padding: 0;
+    width: min(760px, calc(100vw - 24px));
+    max-height: calc(100vh - 40px);
+    border-radius: 22px;
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: var(--shadow-lg);
+    overflow: auto;
+  }
+  dialog::backdrop { background: rgba(42,37,48,.45); backdrop-filter: blur(3px); }
+  dialog[open] { animation: pop .22s ease; }
+  @keyframes pop { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+  .m-hero {
+    position: relative;
+    min-height: 120px;
+    background: linear-gradient(135deg, var(--pink), var(--blue));
+    background-size: cover; background-position: center top;
+  }
+  .m-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,0) 30%, #fff 100%); }
+  .m-hero.has-img { min-height: 220px; }
+  /* close button stays visible while scrolling the popup */
+  .m-bar { position: sticky; top: 0; height: 0; z-index: 5; display: flex; justify-content: flex-end; }
+  .m-close {
+    margin: 12px 12px 0 0;
+    width: 40px; height: 40px; border-radius: 50%; flex: none;
+    border: 0; cursor: pointer;
+    background: rgba(255,255,255,.9); box-shadow: var(--shadow);
+    display: grid; place-items: center;
+  }
+  .m-close svg { width: 18px; height: 18px; }
+  .m-pick {
+    position: absolute; top: 14px; left: 14px; z-index: 2;
+    background: var(--ink); color: #fff; font-size: 13px; font-weight: 500;
+    padding: 4px 12px; border-radius: 999px;
+  }
+  .m-head { display: flex; gap: 20px; padding: 0 24px; margin-top: -90px; position: relative; z-index: 1; }
+  .m-head.no-img { margin-top: -50px; }
+  .m-poster { width: 130px; flex: none; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-lg); aspect-ratio: 2/3; background: #efe9e3; }
+  .m-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .m-title { align-self: flex-end; padding-bottom: 4px; min-width: 0; }
+  .m-title h2 { margin: 0; font-size: clamp(22px, 4vw, 28px); line-height: 1.2; font-weight: 700; }
+  .m-title .alt { font-size: 14px; color: var(--muted); margin-top: 2px; }
+  .m-body { padding: 18px 24px 26px; display: grid; gap: 18px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; color: var(--muted); }
+  .facts .dot { opacity: .5; }
+  .genres { display: flex; flex-wrap: wrap; gap: 6px; }
+  .genre { font-size: 12.5px; background: #f3eee9; padding: 3px 10px; border-radius: 999px; }
+  .ours { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .our {
+    border-radius: 14px; padding: 12px 14px;
+  }
+  .our.sunny { background: var(--blue-soft); }
+  .our.gib { background: var(--pink-soft); }
+  .our .lbl { font-size: 13px; font-weight: 500; }
+  .our.sunny .lbl { color: var(--blue-ink); }
+  .our.gib .lbl { color: var(--pink-ink); }
+  .our .val { font-size: 24px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  .our .val small { font-size: 14px; color: var(--muted); font-weight: 400; }
+  .our .stars { display: flex; gap: 2px; margin-top: 2px; }
+  .our .stars svg { width: 15px; height: 15px; }
+  .review {
+    margin: 0;
+    padding: 14px 16px;
+    background: #faf6f1;
+    border-left: 4px solid; border-image: linear-gradient(180deg, var(--pink), var(--blue)) 1;
+    border-radius: 0 12px 12px 0;
+    font-size: 15px; white-space: pre-wrap;
+  }
+  .sec h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: .02em; }
+  .sec p { margin: 0; font-size: 15px; }
+  .lang-toggle { border: 0; background: none; cursor: pointer; color: var(--blue-ink); font-size: 13px; padding: 0; margin-left: 6px; text-decoration: underline; }
+  .providers { display: flex; flex-wrap: wrap; gap: 8px; }
+  .provider { display: flex; align-items: center; gap: 8px; background: #f6f2ed; border-radius: 10px; padding: 5px 10px 5px 5px; font-size: 13px; }
+  .provider img { width: 28px; height: 28px; border-radius: 7px; display: block; }
+  .m-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .m-done { display: none; }
+  /* Phone: popup slides up from the bottom like an app sheet */
+  @media (max-width: 640px) {
+    dialog {
+      width: 100%; max-width: 100%;
+      margin: auto 0 0;
+      max-height: 92vh; max-height: 92dvh;
+      border-radius: 22px 22px 0 0;
+    }
+    dialog[open] { animation: sheet .28s cubic-bezier(.2,.8,.2,1); }
+    .m-hero.has-img { min-height: 190px; }
+    .m-head { padding: 0 16px; gap: 14px; margin-top: -80px; }
+    .m-head.no-img { margin-top: -50px; }
+    .m-poster { width: 96px; }
+    .m-title h2 { font-size: 21px; }
+    .m-body { padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); gap: 16px; }
+    .ours { grid-template-columns: 1fr 1fr; }
+    .m-actions .btn { flex: 1; justify-content: center; padding: 12px 16px; }
+    .m-actions .btn { white-space: nowrap; }
+    .m-done { display: flex; flex-basis: 100%; justify-content: center; background: #f3eee9; padding: 12px; }
+  }
+  @keyframes sheet { from { transform: translateY(100%); } to { transform: none; } }
+
+  footer { border-top: 1px solid var(--line); padding: 22px 0 calc(40px + env(safe-area-inset-bottom)); color: var(--muted); font-size: 13px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; justify-content: space-between; }
+  footer a { color: inherit; }
+  .refresh { border: 0; background: none; cursor: pointer; color: var(--ink); text-decoration: underline; padding: 0; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow"><span class="n-sunny">ซันนี่</span><span class="amp">&amp;</span><span class="n-gib">กิบกี้</span></p>
+    <h1>คืนนี้ดูอะไรดี?</h1>
+    <div class="stats" id="stats"></div>
+    <div class="hero-actions">
+      <button class="btn btn-primary" id="randomBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>
+        สุ่มเรื่องให้หน่อย
+      </button>
+      <a class="btn btn-ghost" id="sheetLink" href="#" target="_blank" rel="noopener" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        เพิ่มเรื่องในชีต
+      </a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="towatch" aria-selected="true">อยากดู<span class="count" id="countTo"></span></button>
+    <button class="tab" role="tab" data-tab="watched" aria-selected="false">ดูแล้ว<span class="count" id="countDone"></span></button>
+  </div>
+
+  <div class="toolbar">
+    <label class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="ค้นหาชื่อเรื่อง…" autocomplete="off">
+    </label>
+    <div class="filters">
+    <div class="chips" data-filter="who">
+      <button class="chip" data-v="all" aria-pressed="true">ทุกคน</button>
+      <button class="chip c-sunny" data-v="sunny" aria-pressed="false">ซันนี่</button>
+      <button class="chip c-gib" data-v="gib" aria-pressed="false">กิบกี้</button>
+      <button class="chip c-both" data-v="both" aria-pressed="false">ทั้งคู่</button>
+    </div>
+    <span class="sep"></span>
+    <div class="chips" data-filter="type">
+      <button class="chip" data-v="all" aria-pressed="true">ทั้งหมด</button>
+      <button class="chip" data-v="movie" aria-pressed="false">หนัง</button>
+      <button class="chip" data-v="tv" aria-pressed="false">ซีรีส์</button>
+    </div>
+    <span class="sep"></span>
+    <select class="sort" id="sort" aria-label="เรียงตาม">
+      <option value="added">เพิ่มล่าสุด</option>
+      <option value="ours">คะแนนของเรา</option>
+      <option value="tmdb">คะแนน TMDB</option>
+      <option value="year">ปีที่ฉาย (ใหม่ → เก่า)</option>
+      <option value="az">ชื่อ A–Z</option>
+    </select>
+    </div>
+  </div>
+
+  <div id="notice"></div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden></div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>ข้อมูลหนังจาก <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a> · This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
+    <span id="updated"></span>
+  </div>
+</footer>
+
+<dialog id="modal" aria-label="รายละเอียด"></dialog>
+
+<script>
+/* =========================================================
+   SETTINGS — change these if the sheet or names change
+   ========================================================= */
+const CONFIG = {
+  // Google Sheet → File → Share → Publish to web → CSV link
+  CSV_URL: "https://docs.google.com/spreadsheets/d/e/2PACX-1vRapxKi0N3AzXYanxnK-GuZuE0aYzVVRxipI_4clAPivnmAJLzPlOVdK36AQPeWoQ/pub?gid=1929778331&single=true&output=csv",
+  // Optional: the normal (edit) link of the sheet, shows an "add to sheet" button
+  SHEET_EDIT_URL: "https://docs.google.com/spreadsheets/d/1DnPJOqVvMVOpGprTwMTsYCr5NK45DjAz/edit",
+  TMDB_KEY: "e6d6da9178dc2329c44a6b2bc60ebfaf",
+  REGION: "TH",               // where-to-watch country
+  CACHE_DAYS: 7,              // how long looked-up info is remembered
+};
+
+// Column order in the sheet (counted from 0)
+const COL = { title: 0, year: 1, by: 2, sunny: 3, gib: 4, status: 5, review: 6 };
+
+const PEOPLE = {
+  sunny: { name: "ซันนี่", re: /ซันนี่|sunny/i },
+  gib:   { name: "กิบกี้", re: /กิ๊?บกี้|gib/i },
+};
+
+/* ========================================================= */
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const norm = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/&/g, " and ").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const IMG = "https://image.tmdb.org/t/p/";
+
+const STAR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.3L12 17.1l-5.7 3.1 1.2-6.3L2.8 9.5l6.4-.8z"/></svg>';
+const STAR_EMPTY = '<svg viewBox="0 0 24 24" fill="currentColor" opacity=".22"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.3L12 17.1l-5.7 3.1 1.2-6.3L2.8 9.5l6.4-.8z"/></svg>';
+
+const state = {
+  items: [],
+  tab: "towatch",
+  who: "all",
+  type: "all",
+  q: "",
+  sort: "added",
+};
+
+/* ---------- Storage (safe) ---------- */
+const store = {
+  get(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+
+/* ---------- CSV ---------- */
+function parseCSV(text) {
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+      else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === ",") { row.push(cell); cell = ""; }
+    else if (c === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+    else if (c !== "\r") cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+
+function toNum(v) {
+  const n = parseFloat(String(v || "").replace(",", "."));
+  return Number.isFinite(n) ? Math.max(0, Math.min(5, n)) : null;
+}
+
+function whoOf(v) {
+  const s = String(v || "");
+  if (/ทั้ง|both|คู่/i.test(s)) return "both";
+  const a = PEOPLE.sunny.re.test(s), b = PEOPLE.gib.re.test(s);
+  if (a && b) return "both";
+  if (a) return "sunny";
+  if (b) return "gib";
+  return s.trim() ? "other" : "";
+}
+
+function isWatched(v) {
+  const s = String(v || "").trim().toLowerCase();
+  if (!s) return false;
+  if (/^un|not|ยัง|ไม่/.test(s)) return false;
+  return /watched|seen|done|ดูแล้ว|ดูจบ|จบแล้ว/.test(s);
+}
+
+function rowsToItems(rows) {
+  return rows.slice(1).map((r, i) => {
+    const title = (r[COL.title] || "").trim();
+    if (!title) return null;
+    const year = parseInt(r[COL.year], 10);
+    return {
+      i,
+      title,
+      year: Number.isFinite(year) && year > 1870 ? year : null,
+      byRaw: (r[COL.by] || "").trim(),
+      by: whoOf(r[COL.by]),
+      sunny: toNum(r[COL.sunny]),
+      gib: toNum(r[COL.gib]),
+      watched: isWatched(r[COL.status]),
+      review: (r[COL.review] || "").trim(),
+      meta: undefined, // undefined = loading, null = not found
+    };
+  }).filter(Boolean);
+}
+
+/* ---------- TMDB ---------- */
+async function tmdb(path, params = {}) {
+  const u = new URL("https://api.themoviedb.org/3" + path);
+  u.searchParams.set("api_key", CONFIG.TMDB_KEY);
+  for (const [k, v] of Object.entries(params)) if (v != null && v !== "") u.searchParams.set(k, v);
+  const r = await fetch(u);
+  if (!r.ok) throw new Error("TMDB " + r.status);
+  return r.json();
+}
+
+async function findMatch(title, year) {
+  const reqs = [tmdb("/search/multi", { query: title, include_adult: "false" }).then((d) => d.results || [])];
+  if (year) {
+    reqs.push(tmdb("/search/movie", { query: title, year }).then((d) => (d.results || []).map((x) => ({ ...x, media_type: "movie" }))));
+    reqs.push(tmdb("/search/tv", { query: title, first_air_date_year: year }).then((d) => (d.results || []).map((x) => ({ ...x, media_type: "tv" }))));
+  }
+  const settled = await Promise.allSettled(reqs);
+  if (settled.every((s) => s.status === "rejected")) throw settled[0].reason;
+  const seen = new Set(), cands = [];
+  for (const s of settled) if (s.status === "fulfilled") for (const c of s.value) {
+    if (c.media_type !== "movie" && c.media_type !== "tv") continue;
+    const k = c.media_type + c.id;
+    if (!seen.has(k)) { seen.add(k); cands.push(c); }
+  }
+  const nt = norm(title);
+  let best = null, bestScore = -Infinity;
+  for (const c of cands) {
+    let sc = Math.log10((c.popularity || 0) + 1) * 10;
+    const names = [c.title, c.name, c.original_title, c.original_name].filter(Boolean).map(norm);
+    if (names.includes(nt)) sc += 40;
+    else if (names.some((n) => n.startsWith(nt) || nt.startsWith(n))) sc += 12;
+    if (year) {
+      const y = parseInt((c.release_date || c.first_air_date || "").slice(0, 4), 10);
+      if (y === year) sc += 40; else if (Math.abs(y - year) === 1) sc += 18; else sc -= 25;
+    }
+    if (c.poster_path) sc += 5;
+    if (sc > bestScore) { bestScore = sc; best = c; }
+  }
+  return best;
+}
+
+async function fetchDetails(type, id) {
+  const d = await tmdb(`/${type}/${id}`, { append_to_response: "videos,watch/providers,credits,translations" });
+  const tr = (d.translations?.translations || []);
+  const th = tr.find((t) => t.iso_639_1 === "th")?.data || {};
+  const vids = (d.videos?.results || []).filter((v) => v.site === "YouTube");
+  const trailer = vids.find((v) => v.type === "Trailer" && v.official) || vids.find((v) => v.type === "Trailer") || vids.find((v) => v.type === "Teaser") || vids[0];
+  const prov = d["watch/providers"]?.results?.[CONFIG.REGION] || {};
+  const provList = [];
+  const seen = new Set();
+  for (const p of [...(prov.flatrate || []), ...(prov.free || []), ...(prov.ads || [])]) {
+    if (seen.has(p.provider_id)) continue; seen.add(p.provider_id);
+    provList.push({ name: p.provider_name, logo: p.logo_path });
+  }
+  const crew = d.credits?.crew || [];
+  const date = d.release_date || d.first_air_date || "";
+  return {
+    id: d.id, type,
+    title: d.title || d.name,
+    original: d.original_title || d.original_name,
+    thTitle: th.title || th.name || "",
+    year: date ? parseInt(date.slice(0, 4), 10) : null,
+    poster: d.poster_path || null,
+    backdrop: d.backdrop_path || null,
+    runtime: type === "movie" ? d.runtime || null : null,
+    epRuntime: type === "tv" ? (d.episode_run_time || [])[0] || null : null,
+    seasons: d.number_of_seasons || null,
+    episodes: d.number_of_episodes || null,
+    status: d.status || "",
+    genres: (d.genres || []).map((g) => g.name),
+    vote: d.vote_count > 0 ? d.vote_average : null,
+    overview: d.overview || "",
+    overviewTh: th.overview || "",
+    people: type === "movie"
+      ? crew.filter((c) => c.job === "Director").map((c) => c.name).slice(0, 2)
+      : (d.created_by || []).map((c) => c.name).slice(0, 2),
+    cast: (d.credits?.cast || []).slice(0, 5).map((c) => c.name),
+    providers: provList,
+    providersLink: prov.link || "",
+    trailer: trailer ? trailer.key : null,
+  };
+}
+
+async function lookup(item) {
+  const key = "wl1:" + norm(item.title) + "|" + (item.year || "");
+  const cached = store.get(key);
+  const ttl = (cached && cached.v ? CONFIG.CACHE_DAYS : 1) * 864e5;
+  if (cached && Date.now() - cached.t < ttl) return cached.v;
+  const m = await findMatch(item.title, item.year);
+  const v = m ? await fetchDetails(m.media_type, m.id) : null;
+  store.set(key, { t: Date.now(), v });
+  return v;
+}
+
+async function lookupAll(items) {
+  const queue = [...items];
+  let failed = 0;
+  const worker = async () => {
+    while (queue.length) {
+      const it = queue.shift();
+      try { it.meta = await lookup(it); }
+      catch (e) { it.meta = null; failed++; }
+      scheduleRender();
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, worker));
+  if (failed) showNotice(`ดึงข้อมูลไม่สำเร็จ ${failed} เรื่อง ลองกดรีเฟรชอีกครั้งนะ`);
+}
+
+/* ---------- Helpers for display ---------- */
+function fmtRuntime(min) {
+  if (!min) return "";
+  const h = Math.floor(min / 60), m = min % 60;
+  return h ? `${h} ชม.${m ? ` ${m} นาที` : ""}` : `${m} นาที`;
+}
+function typeLabel(t) { return t === "tv" ? "ซีรีส์" : t === "movie" ? "หนัง" : ""; }
+function whoLabel(by, raw) {
+  if (by === "sunny") return "ซันนี่แนะนำ";
+  if (by === "gib") return "กิบกี้แนะนำ";
+  if (by === "both") return "แนะนำทั้งคู่";
+  return raw ? `${raw} แนะนำ` : "";
+}
+function oursAvg(it) {
+  const v = [it.sunny, it.gib].filter((x) => x != null);
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+}
+const fmtScore = (n) => (Math.round(n * 10) / 10).toString();
+
+/* ---------- Render ---------- */
+let renderQueued = false;
+function scheduleRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => { renderQueued = false; render(); });
+}
+
+function filtered() {
+  const q = norm(state.q);
+  let list = state.items.filter((it) => (state.tab === "watched") === it.watched);
+  if (state.who !== "all") list = list.filter((it) => it.by === state.who);
+  if (state.type !== "all") list = list.filter((it) => it.meta && it.meta.type === state.type);
+  if (q) list = list.filter((it) => norm([it.title, it.meta?.title, it.meta?.original, it.meta?.thTitle].join(" ")).includes(q));
+  const by = {
+    added: (a, b) => b.i - a.i,
+    ours: (a, b) => (oursAvg(b) ?? -1) - (oursAvg(a) ?? -1) || b.i - a.i,
+    tmdb: (a, b) => (b.meta?.vote ?? -1) - (a.meta?.vote ?? -1),
+    year: (a, b) => ((b.meta?.year || b.year || 0) - (a.meta?.year || a.year || 0)),
+    az: (a, b) => a.title.localeCompare(b.title, "th"),
+  }[state.sort];
+  return list.sort(by);
+}
+
+function cardHTML(it) {
+  const m = it.meta;
+  const loading = m === undefined;
+  const year = m?.year || it.year;
+  const len = m ? (m.type === "movie" ? fmtRuntime(m.runtime) : m.seasons ? `${m.seasons} ซีซัน` : "") : "";
+  const sub = [year, len].filter(Boolean).join(" · ");
+  const scores = [
+    it.sunny != null ? `<span class="score sunny" title="คะแนนซันนี่">ซันนี่ ${STAR}${fmtScore(it.sunny)}</span>` : "",
+    it.gib != null ? `<span class="score gib" title="คะแนนกิบกี้">กิบกี้ ${STAR}${fmtScore(it.gib)}</span>` : "",
+  ].join("");
+  const who = whoLabel(it.by, it.byRaw);
+  return `
+    <button class="card" data-i="${it.i}" type="button">
+      <div class="poster${loading ? " loading" : ""}">
+        ${m?.poster ? `<img src="${IMG}w342${m.poster}" alt="" loading="lazy">` : `<div class="ph">${esc(it.title)}</div>`}
+        ${m ? `<span class="badge">${typeLabel(m.type)}</span>` : ""}
+        ${m?.vote ? `<span class="tmdb-score" title="คะแนน TMDB">★ ${m.vote.toFixed(1)}</span>` : ""}
+      </div>
+      <div class="card-body">
+        <h3>${esc(it.title)}</h3>
+        ${sub ? `<div class="sub">${esc(sub)}</div>` : ""}
+        ${who ? `<span class="who ${it.by}">${esc(who)}</span>` : ""}
+        ${scores ? `<div class="scores">${scores}</div>` : ""}
+      </div>
+    </button>`;
+}
+
+const cardCache = new Map(); // item index -> { html, el }
+function render() {
+  const list = filtered();
+  const grid = $("#grid");
+  // Reuse unchanged card elements so only new/updated cards animate in
+  const els = list.map((it) => {
+    const html = cardHTML(it);
+    let c = cardCache.get(it.i);
+    if (!c || c.html !== html) {
+      const t = document.createElement("template");
+      t.innerHTML = html.trim();
+      c = { html, el: t.content.firstElementChild };
+      cardCache.set(it.i, c);
+    }
+    return c.el;
+  });
+  const keep = new Set(els);
+  [...grid.children].forEach((ch) => { if (!keep.has(ch)) ch.remove(); });
+  els.forEach((el, k) => { if (grid.children[k] !== el) grid.insertBefore(el, grid.children[k] || null); });
+  const empty = $("#empty");
+  empty.hidden = list.length > 0;
+  if (!list.length) empty.textContent = state.items.length ? "ไม่มีเรื่องที่ตรงกับตัวกรอง" : "ยังไม่มีเรื่องในลิสต์";
+  renderStats();
+}
+
+function renderStats() {
+  const to = state.items.filter((i) => !i.watched), done = state.items.filter((i) => i.watched);
+  $("#countTo").textContent = to.length;
+  $("#countDone").textContent = done.length;
+  const mins = to.reduce((s, i) => s + (i.meta?.type === "movie" ? i.meta.runtime || 0 : 0), 0);
+  const stats = [
+    [to.length, "เรื่องที่รอดู"],
+    [done.length, "เรื่องที่ดูแล้ว"],
+  ];
+  if (mins) stats.push([`~${Math.round(mins / 60)} ชม.`, "หนังที่ยังค้างดู"]);
+  $("#stats").innerHTML = stats.map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join("");
+}
+
+function showNotice(msg) {
+  $("#notice").innerHTML = msg ? `<div class="notice">${esc(msg)}</div>` : "";
+}
+
+/* ---------- Modal ---------- */
+function starsRow(n) {
+  let h = "";
+  for (let k = 1; k <= 5; k++) h += n >= k - 0.25 ? STAR : STAR_EMPTY;
+  return `<div class="stars">${h}</div>`;
+}
+
+function openModal(it, picked = false) {
+  const m = it.meta;
+  const dlg = $("#modal");
+  const year = m?.year || it.year;
+  const facts = [];
+  if (m) facts.push(typeLabel(m.type));
+  if (year) facts.push(year);
+  if (m?.type === "movie" && m.runtime) facts.push(fmtRuntime(m.runtime));
+  if (m?.type === "tv") {
+    if (m.seasons) facts.push(`${m.seasons} ซีซัน`);
+    if (m.episodes) facts.push(`${m.episodes} ตอน`);
+    if (m.epRuntime) facts.push(`ตอนละ ~${m.epRuntime} นาที`);
+  }
+  if (m?.vote) facts.push(`TMDB ★ ${m.vote.toFixed(1)}`);
+
+  const who = whoLabel(it.by, it.byRaw);
+  const ourBox = (key, cls, name) => `
+    <div class="our ${cls}">
+      <div class="lbl">${name}</div>
+      ${it[key] != null ? `<div class="val">${fmtScore(it[key])}<small> / 5</small></div>${starsRow(it[key])}` : `<div class="val"><small>ยังไม่ให้คะแนน</small></div>`}
+    </div>`;
+
+  const overviewTh = m?.overviewTh, overviewEn = m?.overview;
+  const overview = overviewTh || overviewEn;
+  const altTitle = m && [m.thTitle, m.original].filter((t) => t && norm(t) !== norm(it.title));
+
+  dlg.innerHTML = `
+    <div class="m-bar"><button class="m-close" type="button" aria-label="ปิด"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="m-hero${m?.backdrop ? " has-img" : ""}" ${m?.backdrop ? `style="background-image:url('${IMG}w1280${m.backdrop}')"` : ""}>
+      ${picked ? `<span class="m-pick">สุ่มได้เรื่องนี้!</span>` : ""}
+    </div>
+    <div class="m-head${m?.backdrop ? "" : " no-img"}">
+      <div class="m-poster">${m?.poster ? `<img src="${IMG}w342${m.poster}" alt="">` : ""}</div>
+      <div class="m-title">
+        <h2>${esc(it.title)}</h2>
+        ${altTitle && altTitle.length ? `<div class="alt">${esc([...new Set(altTitle)].join(" · "))}</div>` : ""}
+      </div>
+    </div>
+    <div class="m-body">
+      ${facts.length ? `<div class="facts">${facts.map(esc).join('<span class="dot">•</span>')}</div>` : ""}
+      ${m?.genres?.length ? `<div class="genres">${m.genres.map((g) => `<span class="genre">${esc(g)}</span>`).join("")}</div>` : ""}
+      ${who ? `<div><span class="who ${it.by}">${esc(who)}</span></div>` : ""}
+      <div class="ours">
+        ${ourBox("sunny", "sunny", "ซันนี่")}
+        ${ourBox("gib", "gib", "กิบกี้")}
+      </div>
+      ${it.review ? `<div class="sec"><h4>รีวิวของเรา</h4><p class="review">${esc(it.review)}</p></div>` : ""}
+      ${overview ? `<div class="sec"><h4>เรื่องย่อ${overviewTh && overviewEn ? `<button class="lang-toggle" type="button" data-lang="en">อ่านภาษาอังกฤษ</button>` : ""}</h4><p id="ov">${esc(overview)}</p></div>` : ""}
+      ${m?.people?.length ? `<div class="sec"><h4>${m.type === "movie" ? "กำกับโดย" : "สร้างโดย"}</h4><p>${esc(m.people.join(", "))}</p></div>` : ""}
+      ${m?.cast?.length ? `<div class="sec"><h4>นักแสดง</h4><p>${esc(m.cast.join(", "))}</p></div>` : ""}
+      ${m ? `<div class="sec"><h4>ดูได้ที่ (ไทย)</h4>${m.providers.length
+          ? `<div class="providers">${m.providers.map((p) => `<span class="provider">${p.logo ? `<img src="${IMG}w92${p.logo}" alt="">` : ""}${esc(p.name)}</span>`).join("")}</div>`
+          : `<p class="sub">ยังไม่มีข้อมูลสตรีมมิ่งในไทย</p>`}</div>` : ""}
+      ${!m && m !== undefined ? `<p class="sub">หาข้อมูลเรื่องนี้ไม่เจอ ลองใส่ปีที่ฉายหรือเช็กการสะกดชื่อในชีตดูนะ</p>` : ""}
+      <div class="m-actions">
+        ${m?.trailer ? `<a class="btn btn-primary" href="https://www.youtube.com/watch?v=${esc(m.trailer)}" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>ดูตัวอย่าง</a>` : ""}
+        ${m ? `<a class="btn btn-ghost" href="https://www.themoviedb.org/${m.type}/${m.id}" target="_blank" rel="noopener">ดูใน TMDB</a>` : ""}
+        <button class="btn m-done" type="button">ปิด</button>
+      </div>
+    </div>`;
+
+  $(".m-close", dlg).onclick = () => dlg.close();
+  $(".m-done", dlg).onclick = () => dlg.close();
+  const tog = $(".lang-toggle", dlg);
+  if (tog) tog.onclick = () => {
+    const en = tog.dataset.lang === "en";
+    $("#ov", dlg).textContent = en ? overviewEn : overviewTh;
+    tog.dataset.lang = en ? "th" : "en";
+    tog.textContent = en ? "อ่านภาษาไทย" : "อ่านภาษาอังกฤษ";
+  };
+  if (!dlg.open) dlg.showModal();
+  dlg.scrollTop = 0;
+}
+
+/* ---------- Events ---------- */
+$("#grid").addEventListener("click", (e) => {
+  const c = e.target.closest(".card");
+  if (!c) return;
+  const it = state.items.find((x) => x.i === +c.dataset.i);
+  if (it) openModal(it);
+});
+
+$("#modal").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+
+$$(".tab").forEach((t) => t.addEventListener("click", () => {
+  state.tab = t.dataset.tab;
+  $$(".tab").forEach((x) => x.setAttribute("aria-selected", x === t));
+  render();
+}));
+
+$$(".chips").forEach((g) => g.addEventListener("click", (e) => {
+  const b = e.target.closest(".chip");
+  if (!b) return;
+  state[g.dataset.filter] = b.dataset.v;
+  $$(".chip", g).forEach((x) => x.setAttribute("aria-pressed", x === b));
+  render();
+}));
+
+$("#q").addEventListener("input", (e) => { state.q = e.target.value; render(); });
+$("#sort").addEventListener("change", (e) => { state.sort = e.target.value; render(); });
+
+$("#randomBtn").addEventListener("click", () => {
+  let pool = filtered();
+  if (state.tab !== "towatch" || !pool.length) pool = state.items.filter((i) => !i.watched);
+  if (!pool.length) return;
+  openModal(pool[Math.floor(Math.random() * pool.length)], true);
+});
+
+/* ---------- Load ---------- */
+async function load() {
+  showNotice("");
+  $("#updated").textContent = "กำลังโหลด…";
+  try {
+    const r = await fetch(CONFIG.CSV_URL, { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const text = await r.text();
+    if (/^\s*</.test(text)) throw new Error("not csv");
+    state.items = rowsToItems(parseCSV(text));
+  } catch (e) {
+    showNotice("โหลดข้อมูลจาก Google Sheet ไม่ได้ เช็กว่าชีตยัง Publish to web อยู่ แล้วลองรีเฟรชอีกครั้ง");
+    $("#updated").textContent = "";
+    render();
+    return;
+  }
+  render();
+  const now = new Date();
+  $("#updated").innerHTML = `อัปเดตล่าสุด ${now.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })} · <button class="refresh" type="button" id="refresh">รีเฟรช</button>`;
+  $("#refresh").onclick = load;
+  await lookupAll(state.items);
+}
+
+if (CONFIG.SHEET_EDIT_URL) { const a = $("#sheetLink"); a.href = CONFIG.SHEET_EDIT_URL; a.hidden = false; }
+load();
+</script>
+</body>
+</html>
