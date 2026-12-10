@@ -259,6 +259,17 @@
     padding: 3px 9px; border-radius: 8px;
     font-variant-numeric: tabular-nums;
   }
+  .fires { font-size: 13px; letter-spacing: -1px; line-height: 1.2; white-space: nowrap; }
+  .fires .off { filter: grayscale(1); opacity: .25; }
+  .hypes { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+  .hype {
+    font-size: 12px; font-weight: 500; white-space: nowrap;
+    padding: 2px 8px; border-radius: 8px; letter-spacing: -.5px;
+  }
+  .hype.sunny { background: var(--blue-soft); color: var(--blue-ink); }
+  .hype.gib { background: var(--pink-soft); color: var(--pink-ink); }
+  .our-hype { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--muted); }
+  .our-hype .fires { font-size: 17px; letter-spacing: 1px; }
   .score.sunny { background: var(--blue); color: var(--blue-ink); }
   .score.gib { background: var(--pink); color: var(--pink-ink); }
   .score svg { width: 12px; height: 12px; }
@@ -422,6 +433,7 @@
     <span class="sep"></span>
     <select class="sort" id="sort" aria-label="เรียงตาม">
       <option value="added">เพิ่มล่าสุด</option>
+      <option value="hype">อยากดูที่สุด 🔥</option>
       <option value="ours">คะแนนของเรา</option>
       <option value="tmdb">คะแนน TMDB</option>
       <option value="year">ปีที่ฉาย (ใหม่ → เก่า)</option>
@@ -455,16 +467,53 @@ const CONFIG = {
   SHEET_EDIT_URL: "https://docs.google.com/spreadsheets/d/1DnPJOqVvMVOpGprTwMTsYCr5NK45DjAz/edit",
   TMDB_KEY: "e6d6da9178dc2329c44a6b2bc60ebfaf",
   REGION: "TH",               // where-to-watch country
+  SHEET_RATING_MAX: 5,        // we type ratings 1–5 in the sheet…
+  RATING_MAX: 10,             // …and the page shows them out of 10 (doubled), like IMDb
   CACHE_DAYS: 7,              // how long looked-up info is remembered
 };
 
 // Column order in the sheet (counted from 0)
-const COL = { title: 0, year: 1, by: 2, sunny: 3, gib: 4, status: 5, review: 6 };
-
 const PEOPLE = {
   sunny: { name: "ซันนี่", re: /ซันนี่|sunny/i },
   gib:   { name: "กิบกี้", re: /กิ๊?บกี้|gib/i },
 };
+
+// Columns are found by words in the header row, so their order in the sheet doesn't matter.
+// Rename a header? Keep the keyword in it (e.g. "รีวิว", "ซันนี่ … Rating", "ซันนี่ … อยากดู").
+const IS = {
+  title:  (s) => /title|ชื่อ/i.test(s),
+  year:   (s) => /year|ปี/i.test(s),
+  by:     (s) => /แนะนำ|เสนอ|suggest/i.test(s),
+  status: (s) => /สถานะ|status/i.test(s),
+  review: (s) => /รีวิว|review|ความคิดเห็น|comment/i.test(s),
+  hype:   (s) => /อยาก|hype|🔥/i.test(s),
+  rating: (s) => /rating|คะแนน|score/i.test(s),
+};
+// Used only if a header can't be found: A Title · B Year · C แนะนำโดย · D ซันนี่ rating ·
+// E กิบกี้ rating · F สถานะ · G รีวิว · H กิบกี้ อยากดู · I ซันนี่ อยากดู
+const FALLBACK = { title: 0, year: 1, by: 2, sunny: 3, gib: 4, status: 5, review: 6, hypeGib: 7, hypeSunny: 8 };
+
+function mapColumns(header) {
+  const h = header.map((x) => String(x || "").trim());
+  const find = (pred) => h.findIndex((s) => s && pred(s));
+  const sun = (s) => PEOPLE.sunny.re.test(s), gib = (s) => PEOPLE.gib.re.test(s);
+  const col = {
+    hypeSunny: find((s) => IS.hype(s) && sun(s)),
+    hypeGib:   find((s) => IS.hype(s) && gib(s)),
+    sunny:     find((s) => IS.rating(s) && sun(s) && !IS.hype(s)),
+    gib:       find((s) => IS.rating(s) && gib(s) && !IS.hype(s)),
+    title:     find(IS.title),
+    year:      find(IS.year),
+    by:        find(IS.by),
+    status:    find(IS.status),
+    review:    find(IS.review),
+  };
+  // no headers recognised at all → assume the original column order
+  const found = Object.values(col).filter((v) => v >= 0).length;
+  for (const k of Object.keys(col)) if (col[k] < 0 && found < 3) col[k] = FALLBACK[k];
+  if (col.title < 0) col.title = 0;
+  return col;
+}
 
 /* ========================================================= */
 
@@ -511,7 +560,23 @@ function parseCSV(text) {
 
 function toNum(v) {
   const n = parseFloat(String(v || "").replace(",", "."));
-  return Number.isFinite(n) ? Math.max(0, Math.min(5, n)) : null;
+  if (!Number.isFinite(n)) return null;
+  const clamped = Math.max(0, Math.min(CONFIG.SHEET_RATING_MAX, n));
+  return clamped * CONFIG.RATING_MAX / CONFIG.SHEET_RATING_MAX;
+}
+
+// อยากดูขนาดไหน: counts the 🔥 in the cell (a plain number 1–5 also works; blank = not set)
+function toHype(v) {
+  const s = String(v || "");
+  const f = (s.match(/🔥/gu) || []).length;
+  if (f) return Math.min(5, f);
+  const n = Math.round(parseFloat(s.replace(",", ".")));
+  return Number.isFinite(n) && n > 0 ? Math.min(5, n) : null;
+}
+function fires(n) {
+  if (!n) return "";
+  return `<span class="fires" title="อยากดู ${n}/5" aria-label="อยากดู ${n} จาก 5">`
+    + "🔥".repeat(n) + `<span class="off">${"🔥".repeat(5 - n)}</span></span>`;
 }
 
 function whoOf(v) {
@@ -532,20 +597,27 @@ function isWatched(v) {
 }
 
 function rowsToItems(rows) {
+  if (!rows.length) return [];
+  const col = mapColumns(rows[0]);
   return rows.slice(1).map((r, i) => {
-    const title = (r[COL.title] || "").trim();
+    const get = (k) => (col[k] >= 0 ? String(r[col[k]] ?? "").trim() : "");
+    const title = get("title");
     if (!title) return null;
-    const year = parseInt(r[COL.year], 10);
+    const year = parseInt(get("year"), 10);
+    const hypeSunny = toHype(get("hypeSunny")), hypeGib = toHype(get("hypeGib"));
     return {
       i,
       title,
       year: Number.isFinite(year) && year > 1870 ? year : null,
-      byRaw: (r[COL.by] || "").trim(),
-      by: whoOf(r[COL.by]),
-      sunny: toNum(r[COL.sunny]),
-      gib: toNum(r[COL.gib]),
-      watched: isWatched(r[COL.status]),
-      review: (r[COL.review] || "").trim(),
+      byRaw: get("by"),
+      by: whoOf(get("by")),
+      sunny: toNum(get("sunny")),
+      gib: toNum(get("gib")),
+      watched: isWatched(get("status")),
+      review: get("review"),
+      hypeSunny,
+      hypeGib,
+      hype: (hypeSunny || 0) + (hypeGib || 0), // combined, for sorting & random pick
       meta: undefined, // undefined = loading, null = not found
     };
   }).filter(Boolean);
@@ -695,6 +767,7 @@ function filtered() {
   if (q) list = list.filter((it) => norm([it.title, it.meta?.title, it.meta?.original, it.meta?.thTitle].join(" ")).includes(q));
   const by = {
     added: (a, b) => b.i - a.i,
+    hype: (a, b) => (b.hype ?? 0) - (a.hype ?? 0) || b.i - a.i,
     ours: (a, b) => (oursAvg(b) ?? -1) - (oursAvg(a) ?? -1) || b.i - a.i,
     tmdb: (a, b) => (b.meta?.vote ?? -1) - (a.meta?.vote ?? -1),
     year: (a, b) => ((b.meta?.year || b.year || 0) - (a.meta?.year || a.year || 0)),
@@ -714,6 +787,10 @@ function cardHTML(it) {
     it.gib != null ? `<span class="score gib" title="คะแนนกิบกี้">กิบกี้ ${STAR}${fmtScore(it.gib)}</span>` : "",
   ].join("");
   const who = whoLabel(it.by, it.byRaw);
+  const hypes = [
+    it.hypeSunny ? `<span class="hype sunny" title="ซันนี่อยากดู ${it.hypeSunny}/5">ซันนี่ ${"🔥".repeat(it.hypeSunny)}</span>` : "",
+    it.hypeGib ? `<span class="hype gib" title="กิบกี้อยากดู ${it.hypeGib}/5">กิบกี้ ${"🔥".repeat(it.hypeGib)}</span>` : "",
+  ].join("");
   return `
     <button class="card" data-i="${it.i}" type="button">
       <div class="poster${loading ? " loading" : ""}">
@@ -725,6 +802,7 @@ function cardHTML(it) {
         <h3>${esc(it.title)}</h3>
         ${sub ? `<div class="sub">${esc(sub)}</div>` : ""}
         ${who ? `<span class="who ${it.by}">${esc(who)}</span>` : ""}
+        ${hypes ? `<div class="hypes">${hypes}</div>` : ""}
         ${scores ? `<div class="scores">${scores}</div>` : ""}
       </div>
     </button>`;
@@ -795,10 +873,11 @@ function openModal(it, picked = false) {
   if (m?.vote) facts.push(`TMDB ★ ${m.vote.toFixed(1)}`);
 
   const who = whoLabel(it.by, it.byRaw);
-  const ourBox = (key, cls, name) => `
+  const ourBox = (key, hypeKey, cls, name) => `
     <div class="our ${cls}">
       <div class="lbl">${name}</div>
-      ${it[key] != null ? `<div class="val">${fmtScore(it[key])}<small> / 5</small></div>${starsRow(it[key])}` : `<div class="val"><small>ยังไม่ให้คะแนน</small></div>`}
+      ${it[key] != null ? `<div class="val">${fmtScore(it[key])}<small> / ${CONFIG.RATING_MAX}</small></div>${starsRow(it[key] * 5 / CONFIG.RATING_MAX)}` : `<div class="val"><small>ยังไม่ให้คะแนน</small></div>`}
+      ${it[hypeKey] ? `<div class="our-hype">อยากดู ${fires(it[hypeKey])}</div>` : ""}
     </div>`;
 
   const overviewTh = m?.overviewTh, overviewEn = m?.overview;
@@ -822,8 +901,8 @@ function openModal(it, picked = false) {
       ${m?.genres?.length ? `<div class="genres">${m.genres.map((g) => `<span class="genre">${esc(g)}</span>`).join("")}</div>` : ""}
       ${who ? `<div><span class="who ${it.by}">${esc(who)}</span></div>` : ""}
       <div class="ours">
-        ${ourBox("sunny", "sunny", "ซันนี่")}
-        ${ourBox("gib", "gib", "กิบกี้")}
+        ${ourBox("sunny", "hypeSunny", "sunny", "ซันนี่")}
+        ${ourBox("gib", "hypeGib", "gib", "กิบกี้")}
       </div>
       ${it.review ? `<div class="sec"><h4>รีวิวของเรา</h4><p class="review">${esc(it.review)}</p></div>` : ""}
       ${overview ? `<div class="sec"><h4>เรื่องย่อ${overviewTh && overviewEn ? `<button class="lang-toggle" type="button" data-lang="en">อ่านภาษาอังกฤษ</button>` : ""}</h4><p id="ov">${esc(overview)}</p></div>` : ""}
@@ -885,7 +964,12 @@ $("#randomBtn").addEventListener("click", () => {
   let pool = filtered();
   if (state.tab !== "towatch" || !pool.length) pool = state.items.filter((i) => !i.watched);
   if (!pool.length) return;
-  openModal(pool[Math.floor(Math.random() * pool.length)], true);
+  // more 🔥 = more likely to be picked (no 🔥 counts as 1)
+  const weights = pool.map((i) => i.hype || 1);
+  let r = Math.random() * weights.reduce((a, b) => a + b, 0);
+  let k = 0;
+  while ((r -= weights[k]) > 0 && k < pool.length - 1) k++;
+  openModal(pool[k], true);
 });
 
 /* ---------- Load ---------- */
