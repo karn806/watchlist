@@ -137,6 +137,8 @@
   .search input::-webkit-search-cancel-button { cursor: pointer; }
   .filters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
   .filters .sep { display: none; }
+  .sort-wrap { display: flex; align-items: center; gap: 8px; }
+  .sort-lbl { font-size: 14px; color: var(--muted); }
   .search:focus-within { border-color: #cfc5bb; box-shadow: 0 0 0 3px rgba(207,197,187,.3); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip {
@@ -150,9 +152,12 @@
   .chip.c-gib[aria-pressed="true"] { background: var(--pink); border-color: var(--pink); color: var(--pink-ink); }
   .chip.c-both[aria-pressed="true"] { background: linear-gradient(90deg, var(--pink), var(--blue)); border-color: transparent; color: var(--ink); }
   .sort {
-    border: 1px solid var(--line); background: #fff; border-radius: 999px;
-    padding: 7px 12px; font-size: 14px; cursor: pointer;
+    -webkit-appearance: none; appearance: none;
+    border: 1px solid var(--line); border-radius: 999px;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237d7584' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 14px;
+    padding: 7px 36px 7px 14px; font-size: 14px; line-height: 1.4; cursor: pointer;
   }
+  .sort:focus-visible { outline: 0; border-color: #cfc5bb; box-shadow: 0 0 0 3px rgba(207,197,187,.3); }
 
   /* ---------- Phone layout for tabs & filters ---------- */
   @media (max-width: 640px) {
@@ -175,7 +180,9 @@
     .filters .chips { flex-wrap: nowrap; }
     .filters .sep { display: block; flex: none; width: 1px; align-self: stretch; margin: 6px 4px; background: var(--line); }
     .chip { flex: none; padding: 8px 14px; font-size: 14px; }
-    .sort { flex: none; padding: 8px 12px; font-size: 16px; }
+    .sort-wrap { margin-top: 10px; }
+    /* 16px stops iPhone zooming in; padding keeps it the same height as the chips */
+    .sort { padding: 0 38px 0 16px; height: 39px; font-size: 16px; }
     .hero-actions .btn { padding: 12px 20px; }
   }
 
@@ -418,28 +425,30 @@
       <input id="q" type="search" placeholder="ค้นหาชื่อเรื่อง…" autocomplete="off">
     </label>
     <div class="filters">
-    <div class="chips" data-filter="who">
-      <button class="chip" data-v="all" aria-pressed="true">ทุกคน</button>
-      <button class="chip c-sunny" data-v="sunny" aria-pressed="false">ซันนี่</button>
-      <button class="chip c-gib" data-v="gib" aria-pressed="false">กิบกี้</button>
-      <button class="chip c-both" data-v="both" aria-pressed="false">ทั้งคู่</button>
-    </div>
-    <span class="sep"></span>
     <div class="chips" data-filter="type">
       <button class="chip" data-v="all" aria-pressed="true">ทั้งหมด</button>
       <button class="chip" data-v="movie" aria-pressed="false">หนัง</button>
       <button class="chip" data-v="tv" aria-pressed="false">ซีรีส์</button>
     </div>
     <span class="sep"></span>
+    <div class="chips" data-filter="who">
+      <button class="chip" data-v="all" aria-pressed="true">ทุกคน</button>
+      <button class="chip c-sunny" data-v="sunny" aria-pressed="false">ซันนี่</button>
+      <button class="chip c-gib" data-v="gib" aria-pressed="false">กิบกี้</button>
+      <button class="chip c-both" data-v="both" aria-pressed="false">ทั้งคู่</button>
+    </div>
+    </div>
+    <label class="sort-wrap">
+    <span class="sort-lbl">เรียงตาม</span>
     <select class="sort" id="sort" aria-label="เรียงตาม">
+      <option value="hype" selected>อยากดูที่สุด 🔥</option>
       <option value="added">เพิ่มล่าสุด</option>
-      <option value="hype">อยากดูที่สุด 🔥</option>
       <option value="ours">คะแนนของเรา</option>
       <option value="tmdb">คะแนน TMDB</option>
       <option value="year">ปีที่ฉาย (ใหม่ → เก่า)</option>
       <option value="az">ชื่อ A–Z</option>
     </select>
-    </div>
+    </label>
   </div>
 
   <div id="notice"></div>
@@ -532,7 +541,7 @@ const state = {
   who: "all",
   type: "all",
   q: "",
-  sort: "added",
+  sort: "hype",
 };
 
 /* ---------- Storage (safe) ---------- */
